@@ -5,15 +5,19 @@
 # minSdk 29 / targetSdk 34, signed with the fleet debug key.
 set -e
 cd "$(dirname "$0")"
-SDK=${ANDROID_HOME:-$HOME/android-sdk}
-BT="$SDK/build-tools/34.0.0"
-JAR="$SDK/platforms/android-34/android.jar"
-export PATH="$HOME/workspace/tooling/jdk-17.0.20.1+1/bin:$PATH"
+SDK=${ANDROID_HOME:-${ANDROID_SDK_ROOT:-$HOME/android-sdk}}
+BT=$(ls -d "$SDK"/build-tools/* | sort -V | tail -1)
+JAR=$(ls -d "$SDK"/platforms/android-* | sort -V | tail -1)/android.jar
+[ -d "$HOME/workspace/tooling/jdk-17.0.20.1+1/bin" ] && export PATH="$HOME/workspace/tooling/jdk-17.0.20.1+1/bin:$PATH"
 export LANG=C.UTF-8
 export _JAVA_OPTIONS=-Xmx1400m
-if [ ! -f debug.keystore ]; then
-  keytool -genkeypair -keystore debug.keystore -storepass android -keypass android \
-    -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 \
+KS="${KEYSTORE_FILE:-debug.keystore}"
+PASS="${KEYSTORE_PASS:-android}"
+KPASS="${KEY_PASS:-$PASS}"
+ALIAS="${KEY_ALIAS:-androiddebugkey}"
+if [ ! -f "$KS" ]; then
+  keytool -genkeypair -keystore "$KS" -storepass "$PASS" -keypass "$KPASS" \
+    -alias "$ALIAS" -keyalg RSA -keysize 2048 -validity 10000 \
     -dname "CN=Android Debug,O=Android,C=US" >/dev/null 2>&1
 fi
 rm -rf build gen
@@ -29,7 +33,7 @@ javac -encoding UTF-8 -source 8 -target 8 -classpath "$JAR:libs/zxing-core.jar" 
 cp build/base.apk build/app.apk
 (cd build/dex && zip -q ../app.apk *.dex)
 "$BT/zipalign" -f 4 build/app.apk build/aligned.apk
-"$BT/apksigner" sign --ks debug.keystore --ks-pass pass:android \
-  --ks-key-alias androiddebugkey --key-pass pass:android \
+"$BT/apksigner" sign --ks "$KS" --ks-pass "pass:$PASS" \
+  --ks-key-alias "$ALIAS" --key-pass "pass:$KPASS" \
   --out qrreader.apk build/aligned.apk
 echo "Built qrreader.apk"

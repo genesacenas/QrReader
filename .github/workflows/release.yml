@@ -1,0 +1,38 @@
+name: Release APK
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Restore keystore
+        env:
+          KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > release.keystore
+            echo "KEYSTORE_FILE=release.keystore" >> "$GITHUB_ENV"
+          else
+            echo "No KEYSTORE_B64 secret: signing with a temporary debug key"
+          fi
+      - name: Build
+        env:
+          KEYSTORE_PASS: ${{ secrets.KEYSTORE_PASS }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.KEY_PASS }}
+        run: sh build.sh
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp qrreader.apk "QrReader-${GITHUB_REF_NAME}.apk"
+          gh release create "$GITHUB_REF_NAME" "QrReader-${GITHUB_REF_NAME}.apk" \
+            --title "QR Reader ${GITHUB_REF_NAME}" --generate-notes
