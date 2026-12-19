@@ -1,15 +1,14 @@
 # QR Reader
 
-![QR Reader poster](docs/qrreader-poster.png)
-
 An independent QR and barcode reader that can launch or
 execute what a code carries. Developed by Bain Amigo.
 
-Scan it. Launch it. Own it.
+![QR Reader decoding an APK download QR](docs/qrreader-apk-download.jpg)
 
 ## Features
 - Camera scanning (Camera2, ZXing decode)
 - Pick an image file and decode the code inside it
+- Reads inverted (white-on-dark) and round-dot styled codes
 - Classifies the payload: link, APK download, phone,
   email, text message, location, Wi-Fi, authenticator
 - One-tap launch: DOWNLOAD APK, OPEN LINK, CALL,
@@ -19,11 +18,9 @@ Scan it. Launch it. Own it.
   permissions only.
 
 ## Download
-Latest APK from the Releases page:
-https://github.com/genesacenas/QrReader/releases
-
-Install over the old version; the permanent signing key
-preserves identity across updates.
+Latest APK from the Releases page. Install over the old
+version; settings and identity are preserved by the
+permanent signing key.
 
 ## Build
 No Gradle. Plain build tools:
@@ -31,13 +28,11 @@ No Gradle. Plain build tools:
 with the Android SDK installed.
 
 ## Version history
-- v1.3.2 — permanent signing key seated; README and
-  release workflow standing.
+- v1.3.3 — reads styled codes: light-on-dark (inverted),
+  round-dot modules, circular finder eyes, worn centre.
+  Camera tries both polarities plus a softened pass; the
+  image-file road also tries other scales and regions.
 - v1.3 — first source push; shared-reader crash fix
   (file road gets its own ZXing reader), guarded camera
   listener, crash witness shows the exception message.
 - v1.2 — APK download classification and launch.
-
-Old apps got reviews and updated immediately, other
-people who use it can access the latest update.
-This is the good of open-source: nothing is hidden.

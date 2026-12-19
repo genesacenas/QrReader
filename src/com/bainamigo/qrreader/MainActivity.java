@@ -30,12 +30,8 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
-import com.google.zxing.BinaryBitmap;
 import com.google.zxing.MultiFormatReader;
-import com.google.zxing.RGBLuminanceSource;
-import com.google.zxing.PlanarYUVLuminanceSource;
 import com.google.zxing.Result;
-import com.google.zxing.common.HybridBinarizer;
 
 import java.nio.ByteBuffer;
 import java.util.Arrays;
@@ -69,6 +65,14 @@ public class MainActivity extends Activity {
     private HandlerThread bgThread;
     private Handler bgHandler;
     private final MultiFormatReader reader = new MultiFormatReader();
+    {
+        java.util.Map<com.google.zxing.DecodeHintType, Object> hints =
+                new java.util.EnumMap<>(
+                        com.google.zxing.DecodeHintType.class);
+        hints.put(com.google.zxing.DecodeHintType.TRY_HARDER,
+                Boolean.TRUE);
+        reader.setHints(hints);
+    }
     private volatile boolean scanning = true;
     private boolean permGranted = false;
     private boolean cameraOpening = false;
@@ -277,11 +281,8 @@ public class MainActivity extends Activity {
                     int h = bmp.getHeight();
                     int[] pixels = new int[w * h];
                     bmp.getPixels(pixels, 0, w, 0, 0, w, h);
-                    RGBLuminanceSource source =
-                            new RGBLuminanceSource(w, h, pixels);
-                    BinaryBitmap bitmap = new BinaryBitmap(
-                            new HybridBinarizer(source));
-                    Result result = new MultiFormatReader().decode(bitmap);
+                    Result result =
+                            QrDecoder.decodeImage(pixels, w, h);
                     if (result != null) found = result.getText();
                 }
             } catch (Exception ignored) {
@@ -577,15 +578,14 @@ public class MainActivity extends Activity {
                 yData = new byte[w * h];
                 byte[] row = new byte[yRowStride];
                 for (int r = 0; r < h; r++) {
-                    yBuf.get(row, 0, yRowStride);
+                    int n = Math.min(yRowStride, yBuf.remaining());
+                    yBuf.get(row, 0, n);
                     System.arraycopy(row, 0, yData, r * w, w);
                 }
             }
-            PlanarYUVLuminanceSource source = new PlanarYUVLuminanceSource(
-                    yData, w, h, 0, 0, w, h, false);
-            BinaryBitmap bitmap = new BinaryBitmap(new HybridBinarizer(source));
-            final Result result = reader.decodeWithState(bitmap);
-            reader.reset();
+            // Normal and inverted (light-on-dark) codes, plus a
+            // softened try for round-dot styles.
+            final Result result = QrDecoder.decodeFrame(yData, w, h, reader);
             if (result != null) {
                 final String text = result.getText();
                 if (!text.equals(lastResult)) {
@@ -596,9 +596,8 @@ public class MainActivity extends Activity {
                     });
                 }
             }
-        } catch (com.google.zxing.NotFoundException ignored) {
-            // No code in frame — normal
         } catch (Exception ignored) {
+            // No code in frame, or a bad frame — normal
         } finally {
             reader.reset();
         }
